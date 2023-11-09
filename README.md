@@ -1,5 +1,7 @@
 # noticeme - an IRC highlight dispatcher for soju
 
+[ [discussions](https://git.sixfoisneuf.fr/list/noticeme.html) ]
+
 *noticeme* is an automated IRC client, designed to run a command when your nick is highlighted.
 
 It requires the bouncer to support the `soju.im/bouncer-networks` network extension. This extension is only supported by [Soju](https://soju.im) from what I know.
