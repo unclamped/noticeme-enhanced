@@ -54,7 +54,7 @@ curl -s -d "$1" https://ntfy.sh/your-topic
 
 ## Docker
 
-A pre-built image is available at `ghcr.io/unclamped/noticeme-docker:latest`, maintained in the companion [noticeme-docker](https://github.com/unclamped/noticeme-docker) repository. That repository also provides a ready-to-use `docker-compose.yml`.
+A pre-built image is published to `ghcr.io/unclamped/noticeme-enhanced:latest` via GitHub Actions on every push to main.
 
 To build and run directly from this repo:
 
@@ -63,15 +63,10 @@ docker build -t noticeme-enhanced .
 docker run -v /path/to/config:/etc/noticeme noticeme-enhanced
 ```
 
-Or with Compose using the pre-built image:
+Or with the included `docker-compose.yml`:
 
-```yaml
-services:
-  noticeme:
-    image: ghcr.io/unclamped/noticeme-docker:latest
-    restart: unless-stopped
-    volumes:
-      - ./config:/etc/noticeme
+```sh
+docker compose up -d
 ```
 
 Place your `config.toml` inside the mounted directory. The container looks for it at `/etc/noticeme/config.toml`.
