@@ -92,7 +92,7 @@ func (b *Bouncer) monitorNetwork(n *network) {
 	for msg := range n.in {
 		switch msg.Command {
 		case "PRIVMSG":
-			b.Messages <- fromIrcMessage(msg, n.session)
+			b.Messages <- fromIrcMessage(msg, n.session, n.NetID)
 		case "BOUNCER":
 			if msg.Params[0] != "NETWORK" {
 				log.Printf("[%s] Invalid BOUNCER message, stopping. msg: %+v", n.NetID, msg)

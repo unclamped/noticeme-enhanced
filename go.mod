@@ -1,4 +1,4 @@
-module git.sixfoisneuf.fr/noticeme
+module github.com/unclamped/noticeme-enhanced
 
 go 1.20
 

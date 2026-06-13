@@ -6,7 +6,7 @@ import (
 	"log"
 	"os/exec"
 
-	"git.sixfoisneuf.fr/noticeme"
+	noticeme "github.com/unclamped/noticeme-enhanced"
 	"github.com/pelletier/go-toml"
 )
 
@@ -17,12 +17,13 @@ type Config struct {
 
 	Highlights []string
 	Command    string
+	Privmsg    bool
 }
 
-func monitorMessage(hl []string, cmd string, c chan noticeme.Message) {
+func monitorMessage(cfg Config, c chan noticeme.Message) {
 	for msg := range c {
-		if msg.IsHighlight(hl) {
-			c := exec.Command(cmd, msg.String())
+		if msg.IsHighlight(cfg.Highlights, cfg.Privmsg) {
+			c := exec.Command(cfg.Command, msg.String(), msg.Network, msg.Channel, msg.Author, msg.Text)
 			if err := c.Run(); err != nil {
 				log.Printf("Error running command: %v", err)
 			}
@@ -46,7 +47,7 @@ func main() {
 
 	bouncer := noticeme.NewBouncer(cfg.Server, cfg.Username, cfg.Password)
 
-	go monitorMessage(cfg.Highlights, cfg.Command, bouncer.Messages)
+	go monitorMessage(cfg, bouncer.Messages)
 
 	if err := bouncer.Connect(); err != nil {
 		panic(err)
