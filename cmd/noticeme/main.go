@@ -1,14 +1,18 @@
 package main
 
 import (
+	"context"
 	"flag"
-	"io/ioutil"
 	"log"
+	"os"
 	"os/exec"
+	"time"
 
-	noticeme "github.com/unclamped/noticeme-enhanced"
 	"github.com/pelletier/go-toml"
+	noticeme "github.com/unclamped/noticeme-enhanced"
 )
+
+const commandTimeout = 30 * time.Second
 
 type Config struct {
 	Server   string
@@ -22,11 +26,15 @@ type Config struct {
 
 func monitorMessage(cfg Config, c chan noticeme.Message) {
 	for msg := range c {
-		if msg.IsHighlight(cfg.Highlights, cfg.Privmsg) {
-			c := exec.Command(cfg.Command, msg.String(), msg.Network, msg.Channel, msg.Author, msg.Text)
-			if err := c.Run(); err != nil {
-				log.Printf("Error running command: %v", err)
-			}
+		if !msg.IsHighlight(cfg.Highlights, cfg.Privmsg) {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+		cmd := exec.CommandContext(ctx, cfg.Command, msg.String(), msg.Network, msg.Channel, msg.Author, msg.Text)
+		out, err := cmd.CombinedOutput()
+		cancel()
+		if err != nil {
+			log.Printf("Error running command: %v: %s", err, out)
 		}
 	}
 }
@@ -36,7 +44,7 @@ func main() {
 	flag.Parse()
 
 	var cfg Config
-	data, err := ioutil.ReadFile(*configPath)
+	data, err := os.ReadFile(*configPath)
 	if err != nil {
 		log.Fatalf("error reading '%s': %v", *configPath, err)
 	}
@@ -49,7 +57,7 @@ func main() {
 
 	go monitorMessage(cfg, bouncer.Messages)
 
-	if err := bouncer.Connect(); err != nil {
-		panic(err)
-	}
+	// Connect only returns once a connection is lost; exit non-zero so the
+	// container restart policy reconnects everything from a clean state.
+	log.Fatalf("bouncer: %v", bouncer.Connect())
 }

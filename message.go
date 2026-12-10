@@ -9,42 +9,54 @@ import (
 
 type Message struct {
 	Network string
-	Channel string // a #channel or a user
+	Channel string // the buffer: a #channel, or the other party's nick for private messages
 	Author  string
 	Text    string
 
-	isMe bool
+	isMe    bool
+	private bool
 }
 
-func fromIrcMessage(msg irc.Message, sess *irc.Session, netID string) Message {
-	user := msg.Prefix.Name
-	channel := msg.Params[0]
-	txt := msg.Params[1]
+func fromIrcMessage(msg irc.Message, nick string, netID string) Message {
+	author := msg.Prefix.Name
+	target := msg.Params[0]
+	isMe := strings.EqualFold(author, nick)
+	private := target == "" || !strings.ContainsRune("#&", rune(target[0]))
+
+	channel := target
+	if private && !isMe {
+		// Incoming private message: target is our own nick, the buffer is
+		// named after the sender.
+		channel = author
+	}
 
 	return Message{
 		Network: netID,
 		Channel: channel,
-		Author:  user,
-		Text:    txt,
-		isMe:    sess.IsMe(user),
+		Author:  author,
+		Text:    msg.Params[1],
+		isMe:    isMe,
+		private: private,
 	}
 }
 
 func (m Message) IsPrivate() bool {
-	return m.Channel[0] != '#'
+	return m.private
 }
 
 func (m Message) IsHighlight(matches []string, privmsg bool) bool {
-	if m.IsPrivate() && !m.isMe {
+	// Never notify about our own messages (echoed by the bouncer from other
+	// clients).
+	if m.isMe {
+		return false
+	}
+	if m.IsPrivate() {
 		return privmsg
 	}
 
-	lower := make([]string, len(matches))
-	for i, h := range matches {
-		lower[i] = strings.ToLower(h)
-	}
-	for _, l := range lower {
-		if strings.Contains(strings.ToLower(m.Text), l) {
+	text := strings.ToLower(m.Text)
+	for _, h := range matches {
+		if h != "" && strings.Contains(text, strings.ToLower(h)) {
 			return true
 		}
 	}
